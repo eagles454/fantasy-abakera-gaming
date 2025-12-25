@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ar">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fantasy العباقرة - TV Show</title>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <style>
+        body {
+            font-family: Tahoma;
+            background: #0c0c30;
+            color: #fff;
+            direction: rtl;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        header {
+            padding: 15px;
+            text-align: center;
+            border-bottom: 4px solid #38bdf8;
+            background: #020617;
+        }
+
+        h1 {
+            color: #38bdf8;
+            font-size: 36px;
+            text-shadow: 2px 2px #111;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: auto;
+            padding: 20px
+        }
+
+        .section {
+            background: rgba(15, 23, 42, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 0 20px #38bdf8;
+        }
+
+        input,
+        select,
+        button {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px
+        }
+
+        button {
+            background: #38bdf8;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+        }
+
+        button.danger {
+            background: #ef4444;
+            color: #fff;
+        }
+
+        button.secondary {
+            background: #64748b;
+            color: #fff;
+        }
+
+        .hidden {
+            display: none
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th,
+        td {
+            border: 2px solid #334155;
+            padding: 12px;
+            text-align: center;
+            font-size: 18px;
+        }
+
+        th {
+            background: #1e293b;
+            font-size: 20px;
+        }
+
+        .big {
+            font-size: 32px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .badge {
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            background: #22c55e;
+            color: #000;
+        }
+
+        .timer {
+            font-size: 24px;
+            margin-bottom: 15px;
+            color: #38bdf8;
+            font-weight: bold;
+        }
+
+        .captainStar {
+            color: #ffd700;
+            font-size: 20px;
+        }
+
+        .playerRow:hover {
+            background: rgba(56, 189, 248, 0.3);
+        }
+
+        @media(max-width:600px) {
+            .big {
+                font-size: 24px
+            }
+
+            ;
+
+            th,
+            td {
+                font-size: 16px
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>🏆 Fantasy العباقرة - TV Show</h1>
+    </header>
+    <div class="container">
+
+        <!-- LOGIN -->
+        <div id="login" class="section">
+            <h2>🔐 تسجيل / دخول</h2>
+            <input id="username" placeholder="اسمك">
+            <input id="password" type="password" placeholder="كلمة المرور">
+            <select id="selectTeam">
+                <option>اختر فريقك</option>
+            </select>
+            <label><input type="checkbox" id="isCaptain"> كابتن؟</label>
+            <button onclick="registerUser()">تسجيل</button>
+            <button onclick="loginUser()">دخول</button>
+            <button class="secondary" onclick="openLive()">📺 شاشة العرض</button>
+        </div>
+
+        <!-- ADMIN PANEL -->
+        <div id="admin" class="hidden section">
+            <h2>👑 لوحة تحكم الأدمن</h2>
+            <span class="badge">ADMIN</span>
+            <button class="danger" onclick="logout()">تسجيل خروج</button>
+
+            <div class="section">
+                <h3>➕ إضافة فريق جديد</h3>
+                <input id="teamName" placeholder="اسم الفريق">
+                <button onclick="addTeam()">إضافة فريق</button>
+            </div>
+
+            <div class="section">
+                <h3>➕ إضافة لاعب جديد</h3>
+                <input id="playerName" placeholder="اسم اللاعب">
+                <select id="playerTeam"></select>
+                <label><input type="checkbox" id="playerCaptain"> كابتن؟</label>
+                <button onclick="addPlayer()">إضافة لاعب</button>
+            </div>
+
+            <div class="section">
+                <h3>🎯 إدخال نقاط اللاعبين</h3>
+                <select id="pointsPlayer"></select>
+                <input id="scoreValue" type="number" placeholder="النقاط">
+                <button onclick="addScore()">حفظ النقاط</button>
+            </div>
+
+            <div class="section">
+                <h3>⏱️ إعداد الجولة</h3>
+                <input id="roundName" placeholder="اسم الجولة">
+                <input id="roundTime" type="number" placeholder="الوقت بالثواني">
+                <button onclick="startRound()">بدء الجولة</button>
+                <div id="roundTimer" class="timer hidden"></div>
+            </div>
+        </div>
+
+        <!-- LIVE VIEW TV SHOW -->
+        <div id="live" class="section hidden">
+            <h2 class="big">📺 الترتيب المباشر - TV Show</h2>
+            <div id="roundTimerLive" class="timer"></div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>اللاعب</th>
+                        <th>الفريق</th>
+                        <th>النقاط</th>
+                        <th>كابتن</th>
+                    </tr>
+                </thead>
+                <tbody id="ranking"></tbody>
+            </table>
+            <button onclick="logout()">تسجيل خروج</button>
+        </div>
+
+    </div>
+
+    <script>
+        // Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyC0igwGqwdrBw605BFeVtTJdC40ByX128U",
+            authDomain: "fantasy-abakera.firebaseapp.com",
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // DOM Elements
+        const selectTeam = document.getElementById("selectTeam");
+        const playerTeam = document.getElementById("playerTeam");
+        const pointsPlayer = document.getElementById("pointsPlayer");
+        const rankingTable = document.getElementById("ranking");
+        const roundTimer = document.getElementById("roundTimer");
+        const roundTimerLive = document.getElementById("roundTimerLive");
+
+        // Load Teams
+        db.ref("teams").on("value", snap => {
+            const teams = snap.val() || {};
+            selectTeam.innerHTML = "<option>اختر فريقك</option>";
+            playerTeam.innerHTML = "";
+            Object.keys(teams).forEach(t => {
+                selectTeam.innerHTML += `<option value="${t}">${t}</option>`;
+                playerTeam.innerHTML += `<option value="${t}">${t}</option>`;
+            });
+        });
+
+        // Register
+        function registerUser() {
+            const username = document.getElementById("username").value.trim();
+            const password = document.getElementById("password").value.trim();
+            const team = selectTeam.value;
+            const isCaptain = document.getElementById("isCaptain").checked;
+            if (!username || !password || team === "اختر فريقك") { alert("اكمل كل البيانات"); return; }
+            db.ref("users/" + username).set({ password, role: "player", team, captain: isCaptain });
+            db.ref("players/" + username).set({ team, points: 0, captain: isCaptain });
+            alert("تم التسجيل");
+        }
+
+        // Login
+        function loginUser() {
+            const username = document.getElementById("username").value.trim();
+            const password = document.getElementById("password").value.trim();
+            if (username === "admin" && password === "1234") {
+                login.style.display = "none";
+                admin.classList.remove("hidden");
+                loadPlayers();
+                loadRanking();
+                return;
+            }
+            db.ref("users/" + username).get().then(snap => {
+                if (!snap.exists()) { alert("المستخدم غير موجود"); return; }
+                const data = snap.val();
+                if (data.password !== password) { alert("كلمة مرور خاطئة"); return; }
+                login.style.display = "none";
+                live.classList.remove("hidden");
+                loadRanking();
+            });
+        }
+
+        // Open Live
+        function openLive() {
+            login.style.display = "none";
+            live.classList.remove("hidden");
+            loadRanking();
+        }
+
+        // Logout
+        function logout() {
+            live.classList.add("hidden");
+            admin.classList.add("hidden");
+            login.style.display = "block";
+        }
+
+        // Add Team
+        function addTeam() {
+            const t = document.getElementById("teamName").value.trim();
+            if (!t) { alert("اكتب اسم الفريق"); return; }
+            db.ref("teams/" + t).set(0);
+            document.getElementById("teamName").value = "";
+        }
+
+        // Add Player
+        function addPlayer() {
+            const name = document.getElementById("playerName").value.trim();
+            const team = playerTeam.value;
+            const captain = document.getElementById("playerCaptain").checked;
+            if (!name || !team) { alert("اكمل البيانات"); return; }
+            db.ref("players/" + name).set({ team, points: 0, captain });
+            pointsPlayer.innerHTML += `<option value="${name}">${name}</option>`;
+            document.getElementById("playerName").value = "";
+            document.getElementById("playerCaptain").checked = false;
+        }
+
+        // Add Score
+        function addScore() {
+            const player = pointsPlayer.value;
+            const pts = Number(document.getElementById("scoreValue").value);
+            if (!player || !pts) { alert("اكمل البيانات"); return; }
+            db.ref("players/" + player).get().then(snap => {
+                const data = snap.val();
+                const total = pts * (data.captain ? 2 : 1);
+                db.ref("players/" + player + "/points").set((data.points || 0) + total);
+            });
+            document.getElementById("scoreValue").value = "";
+        }
+
+        // Load Players for select
+        function loadPlayers() {
+            db.ref("players").on("value", snap => {
+                const players = snap.val() || {};
+                pointsPlayer.innerHTML = "";
+                Object.keys(players).forEach(p => {
+                    pointsPlayer.innerHTML += `<option value="${p}">${p}</option>`;
+                });
+            });
+        }
+
+        // Load Ranking Live
+        function loadRanking() {
+            db.ref("players").on("value", snap => {
+                const data = snap.val() || {};
+                rankingTable.innerHTML = "";
+                Object.entries(data).sort((a, b) => b[1].points - a[1].points).forEach(([player, obj], i) => {
+                    rankingTable.innerHTML += `<tr class="playerRow">
+      <td>${i + 1}</td>
+      <td>${player}</td>
+      <td>${obj.team}</td>
+      <td>${obj.points}</td>
+      <td>${obj.captain ? "⭐" : "-"}</td>
+      </tr>`;
+                });
+            });
+        }
+
+        // Start Round Timer
+        let roundInterval;
+        function startRound() {
+            const name = document.getElementById("roundName").value.trim();
+            let time = Number(document.getElementById("roundTime").value);
+            if (!name || !time) { alert("اكمل اسم الجولة والوقت"); return; }
+            roundTimer.classList.remove("hidden");
+            roundTimerLive.classList.remove("hidden");
+            function tick() {
+                if (time <= 0) { clearInterval(roundInterval); alert("انتهت الجولة " + name); roundTimer.textContent = ""; roundTimerLive.textContent = ""; return; }
+                roundTimer.textContent = `الجولة ${name}: ${time} ثانية`;
+                roundTimerLive.textContent = `الجولة ${name}: ${time} ثانية`;
+                time--;
+            }
+            tick();
+            roundInterval = setInterval(tick, 1000);
+            document.getElementById("roundName").value = "";
+            document.getElementById("roundTime").value = "";
+        }
+    </script>
+</body>
+
+</html>
